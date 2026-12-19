@@ -1,6 +1,8 @@
 # Rspack reports a fresh build for a module restored from disk
 
-The persistent cache works. On the second build, Rspack reuses the only module and its generated code. Yet the entry's `built`, `codeGenerated` and `cached` flags are identical to those on the first build. Tools that read these flags cannot tell which modules Rspack actually rebuilt.
+With the new persistent cache, Rspack reports a restored module as freshly built. Tools that rely on per-module stats cannot tell whether Rspack rebuilt the module or reused it.
+
+On the second build, Rspack skips the loader and reuses the generated code. The entry still shows `built: true`, `codeGenerated: true` and `cached: false`.
 
 ## What the example measures
 
@@ -26,14 +28,16 @@ Rspack 2.3.7 reports these values for `./entry.js` on Windows x64.
 | Legacy | First | Yes | true | true | false |
 | Legacy | Second | No | false | true | false |
 
-With the new cache, `cacheInfo` reports the same counts for `Compilation/modules` and `Compilation/codeGeneration`.
+Both cache implementations skip the loader on the second build. With the legacy cache, `built` changes from `true` to `false`. With the new cache, it stays `true`.
+
+The new cache also reports reuse counts in `cacheInfo`. The table below shows the counts for each of the two stages, `Compilation/modules` and `Compilation/codeGeneration`.
 
 | Run | hits | misses | reused | stores |
 | --- | --- | --- | --- | --- |
 | First | 0 | 1 | 0 | 1 |
 | Second | 1 | 0 | 1 | 0 |
 
-There is only one module, so both reuse counts apply to this entry. The legacy cache does not expose these counters. Its `built` flag changes to `false` when the loader stops running.
+On the second build, each stage reports `reused: 1`. Since `./entry.js` is the only module in this build, those counts confirm that Rspack reused both the module and its generated code. The legacy cache does not expose these counters.
 
 ## Expected results
 
